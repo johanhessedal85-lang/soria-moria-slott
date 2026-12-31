@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Soria Moria slott</title>
 <meta name="claude:search" content="Et 3D-flyspill for barn på 6–9 år. Man er et menneske med egne vinger og flyr fritt over norske øyer med fjell, fyr, vulkan, hval, troll, dag og natt. Man løser 26 oppdrag på fem nivåer, samler gullfjær, låser opp nye vinger og vinner ved Soria Moria slott under nordlyset. Tre vanskelighetsgrader. Styres med finger, mus eller tastatur.">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="ikon-192.png">
 <link rel="apple-touch-icon" href="ikon-180.png">
@@ -17,7 +17,7 @@
 <style>
 :root{color-scheme:light;--blaa:#12355b;--hvit:#fff;--roed:#d9362b;--gull:#ffc62e}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0}
+html,body{height:100%;margin:0;touch-action:pan-y;overscroll-behavior:none}
 body{background:#8fd0f2;color:var(--blaa);font:17px/1.35 Andika,"Trebuchet MS",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 [hidden]{display:none!important}
 canvas{display:block}
@@ -182,7 +182,7 @@ let frø = 7;
 const rnd = (a = 0, b = 1) => { frø = (frø * 16807) % 2147483647; return a + (b - a) * frø / 2147483647; };
 
 // ---------- Lagring: framgangen ligger bare i denne nettleseren ----------
-const VERSJON = 16; // øk med én for hver nye utgave, vises i menyen
+const VERSJON = 17; // øk med én for hver nye utgave, vises i menyen
 const NOKKEL = 'luft-under-vingene.v1';
 const NY = () => ({ fjaer: [], gjort: {}, lam: [0, 0, 0], vinge: 'fugl', hud: 1, haar: 0, hf: 2, genser: 0, laert: false, lyd: true, stemme: '', del: {}, tid: .02, grad: 0, vunnet: [], premie: 0, grafikk: 'auto', gnivaa: 2, zoom: 0, figur: 'jordbaer', farger: {}, paa: { hode: '', drakt: '', briller: '', kappe: '' } });
 let S = NY();
@@ -746,6 +746,10 @@ const start = () => {
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) lerret.addEventListener(t, slippSpak);
   const fk = $('flaks'); fk.addEventListener('pointerdown', e => { e.preventDefault(); inn.flaks = inn.trykk = true; try { fk.setPointerCapture(e.pointerId); } catch {} });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) fk.addEventListener(t, () => inn.flaks = false);
+  // Safari på iPad forstørrer ellers hele siden ved raske trykk, to fingre eller langt trykk
+  for (const t of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(t, e => e.preventDefault(), { passive: false });
+  for (const el of [lerret, fk]) for (const t of ['touchstart', 'touchmove', 'touchend']) el.addEventListener(t, e => { if (e.cancelable && spiller) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
   document.addEventListener('contextmenu', e => e.preventDefault());
   const KODER = { ArrowLeft: 'v', KeyA: 'v', ArrowRight: 'h', KeyD: 'h', ArrowUp: 'o', KeyW: 'o', ArrowDown: 'n', KeyS: 'n', Space: 'f' };
   addEventListener('keydown', e => { if (e.code === 'Escape' && !$('panel').hidden) return lukk(); const k = KODER[e.code]; if (!k || !spiller || pause) return; e.preventDefault(); touch = false; if (k === 'f' && !e.repeat) inn.trykk = true; taster[k] = 1; });
