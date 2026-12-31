@@ -1,0 +1,20 @@
+// To nettlesere kobles sammen med bildekode, via en lokal PeerJS-tjeneste.
+const F = require('./felles'), { PeerServer } = require('peer');
+(async () => { PeerServer({ port: 9123, path: '/', host: '127.0.0.1' }); const { s, url } = await F.server(9124), b = await F.nettleser();
+const ny=async(n,S)=>{const c=await b.newContext({viewport:{width:640,height:440},serviceWorkers:'block'});const p=await c.newPage();F.lytt(p,n);await p.addInitScript(S=>{if(!localStorage.length)localStorage.setItem('luft-under-vingene.v1',JSON.stringify(S))},{laert:true,grafikk:'enkel',fjaer:[1],...S});await p.goto(url);await p.waitForFunction(()=>window.Spill);await p.click('#fly');return p};
+const [A,B]=await Promise.all([ny('A',{figur:'jordbaer'}),ny('B',{figur:'blaabaer',premie:3,vinge:'sommerfugl',paa:{hode:'krans',drakt:'stjerner',briller:'',kappe:''}})]);
+const sjekk=F.sjekk;const meny=async p=>{await p.click('#meny');await p.click('#m-sammen')};
+await meny(B);await B.click('#s-med');for(const i of[0,0,0,0])await B.click(`[data-b="${i}"]`);await B.waitForSelector('#s-igjen',{timeout:25000});sjekk('feil kode gir beskjed: '+await B.textContent('#panel p'),1);await B.click('#s-avbryt');
+await meny(A);await A.click('#s-lag');await A.waitForSelector('.kode',{timeout:15000});const kode=await A.$$eval('.kode use',e=>e.map(x=>x.getAttribute('href').slice(3)));const L=['fjaer','lam','hval','troll','topp','sky','sel','slott'];
+await meny(B);await B.click('#s-med');for(const k of kode.slice(0,2))await B.click(`[data-b="${L.indexOf(k)}"]`);for(const k of kode.slice(2))await B.click(`[data-b="${L.indexOf(k)}"]`);
+await B.waitForFunction(()=>Spill.Sammen.koblet,{timeout:20000});await A.waitForFunction(()=>Spill.Sammen.koblet&&Spill.Sammen.venn?.p,{timeout:20000});sjekk('koblet',1);
+sjekk('egen figur urørt',JSON.stringify(await A.evaluate(()=>[Spill.S.figur,Spill.S.vinge]))=='["jordbaer","fugl"]'&&await B.evaluate(()=>Spill.S.paa.drakt)=='stjerner');
+await A.evaluate(()=>{const s=Spill.sp;s.modus='luft';s.p.set(34,20,112);s.yaw=.35;s.fart=14});await B.evaluate(()=>{const s=Spill.sp;s.modus='luft';s.p.set(29,20,99);s.yaw=.35;s.fart=14});await A.waitForTimeout(700);await A.evaluate(()=>{const s=Spill.sp;s.p.set(34,20,112);s.yaw=.35});await B.evaluate(()=>{const s=Spill.sp;s.p.set(29,20,99);s.yaw=.35});await A.waitForTimeout(900);
+const d=await Promise.all([A.evaluate(()=>Spill.Sammen.venn.p.toArray()),B.evaluate(()=>Spill.sp.p.toArray())]);console.log('A ser B på',d[0].map(x=>+x.toFixed(1)),'B er på',d[1].map(x=>+x.toFixed(1)));
+await B.click('#hjerte');await A.waitForTimeout(500);
+await meny(A);await A.click('#s-kapp');await A.waitForTimeout(900);sjekk('kappløp startet hos begge',await A.evaluate(()=>!!Spill.kapp)&&await B.evaluate(()=>!!Spill.kapp));await A.waitForFunction(()=>Spill.kapp&&Spill.kapp.ned<=0,{timeout:30000});await B.waitForFunction(()=>Spill.kapp&&Spill.kapp.ned<=0,{timeout:30000});
+await B.evaluate(()=>{for(let i=0;i<10&&Spill.kapp;i++){Spill.sp.modus='luft';Spill.sp.p.copy(Spill.kapp.R[Spill.kapp.i].p);Spill.steg(.001)}});await A.waitForTimeout(400);console.log('B:',await B.textContent('#melding'),'| A:',await A.textContent('#melding'),'|',await A.textContent('#mal span'));
+await A.evaluate(()=>{for(let i=0;i<10&&Spill.kapp;i++){Spill.sp.modus='luft';Spill.sp.p.copy(Spill.kapp.R[Spill.kapp.i].p);Spill.steg(.001)}});console.log('A:',await A.textContent('#melding'),'oppdrag tilbake:',await A.textContent('#mal span'));
+await meny(A);await A.click('#s-til');await A.waitForTimeout(300);sjekk('fly til vennen',await A.evaluate(()=>Spill.sp.p.distanceTo(Spill.Sammen.venn.p))<20);
+await B.close();await A.waitForFunction(()=>!Spill.Sammen.koblet,{timeout:25000});sjekk('merker at vennen forsvant: '+await A.textContent('#melding'),await A.isHidden('#venn'));
+await b.close(); s.close(); process.exit(); })().catch(e => { console.log('KRASJ', e.message); process.exit(1); });

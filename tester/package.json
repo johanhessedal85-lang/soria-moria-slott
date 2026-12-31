@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "scripts": { "test": "node lagring.js && node to-spillere.js && node nivaa.js 0" },
+  "devDependencies": { "peer": "^1.0.2", "playwright": "*" }
+}
