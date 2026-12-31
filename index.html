@@ -85,6 +85,12 @@ h1{font-size:clamp(40px,6vw,68px);color:#fff;text-shadow:0 4px 0 var(--blaa),0 0
  .topp{flex-wrap:wrap}#mal{order:5;flex-basis:auto}#fjaer{margin-right:auto}
 }
 @media(max-height:480px){#start{gap:8px}#start h1{font-size:28px}#utseende .rad+.rad{margin-top:3px}#utseende .prikk:not(.navn){width:36px}.ark{padding:8px 12px}.stor{padding:12px 24px 9px}#flaks{width:100px;height:100px}}
+#venn{position:fixed;left:0;top:0;width:46px;height:46px;margin:-23px;border-radius:50%;background:#fffaf0;border:4px solid #ee6f8e;display:grid;place-items:center;pointer-events:none}
+#venn svg{width:28px;height:28px}#venn i{position:absolute;inset:-24px;display:none}#venn.ute i{display:block}
+#venn i::before{content:"";position:absolute;right:0;top:50%;margin-top:-10px;border:10px solid transparent;border-left:15px solid #ee6f8e;border-right:0}
+#hjerte{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));width:64px;height:64px;padding:0;justify-content:center}
+.bilder{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.bilder>*{background:#eef4e6;border-radius:18px;border:0;padding:8px;aspect-ratio:1;max-height:112px;display:grid;place-items:center;width:100%}.bilder svg{width:min(100%,72px);height:min(100%,72px)}
+.kodefelt>*{background:#fff;box-shadow:inset 0 0 0 3px #2b3f5c33}.bilder.kode>*{background:#ffeab5}
 /* Malt eventyr: varme, runde flater */
 :root{--roed:#e05a45;--blaa:#2b3f5c}
 body{background:#a9d9ef}
@@ -123,6 +129,7 @@ h1{text-shadow:0 3px 18px #2b3f5ccc,0 2px 0 #2b3f5c88}
 <symbol id="i-ut" viewBox="0 0 48 48"><path d="M6 5h24v38H6z" fill="#8a5a44"/><circle cx="25" cy="25" r="2.5" fill="#ffc62e"/><path d="M33 24h12m-5-6 6 6-6 6" fill="none" stroke="#12355b" stroke-width="4"/></symbol>
 <symbol id="i-ny" viewBox="0 0 48 48"><path d="M39 24a15 15 0 1 1-5-11" fill="none" stroke="#2f9a62" stroke-width="6"/><path d="M37 3v14H23z" fill="#2f9a62"/></symbol>
 <symbol id="i-gnist" viewBox="0 0 48 48"><path d="M20 4c2 12 6 16 18 18-12 2-16 6-18 18-2-12-6-16-18-18C14 20 18 16 20 4z" fill="#ffb52e"/><path d="M38 30c1 6 3 8 8 9-5 1-7 3-8 9-1-6-3-8-8-9 5-1 7-3 8-9z" fill="#e05a45"/></symbol>
+<symbol id="i-sammen" viewBox="0 0 48 48"><path d="M24 42C8 31 4 22 8 14c4-7 13-6 16 1 3-7 12-8 16-1 4 8 0 17-16 28z" fill="#ee6f8e"/><path d="M13 22c2-4 6-4 8 0M27 22c2-4 6-4 8 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></symbol>
 </defs></svg>
 
 <canvas id="lerret"></canvas>
@@ -144,10 +151,12 @@ h1{text-shadow:0 3px 18px #2b3f5ccc,0 2px 0 #2b3f5c88}
     <button class="pille" id="meny">Meny</button>
   </div>
   <div id="melding" aria-live="polite"></div>
+  <button class="pille" id="hjerte" aria-label="Send hjerter" hidden><svg><use href="#i-sammen"/></svg></button>
   <div id="zoom"><button class="pille" id="inn" aria-label="Zoom inn">+</button><button class="pille" id="ut" aria-label="Zoom ut">−</button></div>
   <button class="stor" id="flaks"><svg><use href="#i-vinge"/></svg>Flaks!</button>
 </div>
 <div id="merke" hidden><i></i><svg><use/></svg></div>
+<div id="venn" hidden><i></i><svg><use href="#i-sammen"/></svg></div>
 <div id="spak" hidden><i></i></div>
 <div id="panel" hidden><div class="ark" role="dialog" aria-modal="true"></div></div>
 
@@ -167,7 +176,7 @@ let frø = 7;
 const rnd = (a = 0, b = 1) => { frø = (frø * 16807) % 2147483647; return a + (b - a) * frø / 2147483647; };
 
 // ---------- Lagring: framgangen ligger bare i denne nettleseren ----------
-const VERSJON = 14; // øk med én for hver nye utgave, vises i menyen
+const VERSJON = 15; // øk med én for hver nye utgave, vises i menyen
 const NOKKEL = 'luft-under-vingene.v1';
 const NY = () => ({ fjaer: [], gjort: {}, lam: [0, 0, 0], vinge: 'fugl', hud: 1, haar: 0, hf: 2, genser: 0, laert: false, lyd: true, stemme: '', del: {}, tid: .02, grad: 0, vunnet: [], premie: 0, grafikk: 'auto', gnivaa: 2, zoom: 0, figur: 'jordbaer', paa: { hode: '', drakt: '', briller: '', kappe: '' } });
 let S = NY();
@@ -518,8 +527,8 @@ const start = () => {
     for (const f of FLATER) if (!f.bakke && Math.hypot(x - f.x, z - f.z) < f.r && y > f.y - 1.6 && f.y > h) { h = f.y; id = f.id; } return { h, id }; };
 
   // ---------- Ringer og gullfjær ----------
-  const RINGGEO = new THREE.TorusGeometry(7, .55, 10, 32), lagRinger = (a, n) => { if (n) a = new THREE.CatmullRomCurve3(a.map(q => V(...q)), false, 'centripetal').getSpacedPoints(n - 1).map(q => [q.x, Math.max(q.y, bakke(q.x, q.z) + 11, 10), q.z]);
-    return a.map((q, i) => { const p = V(...q), nn = V(...(a[i + 1] || q)).sub(V(...(a[i - 1] || q))).normalize(), m = new THREE.Mesh(RINGGEO, new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#665522', transparent: true })); m.position.copy(p); m.lookAt(p.clone().add(nn)); aktG.add(m); return { p, n: nn, m }; }); };
+  const RINGGEO = new THREE.TorusGeometry(7, .55, 10, 32), lagRinger = (a, n, til = aktG) => { if (n) a = new THREE.CatmullRomCurve3(a.map(q => V(...q)), false, 'centripetal').getSpacedPoints(n - 1).map(q => [q.x, Math.max(q.y, bakke(q.x, q.z) + 11, 10), q.z]);
+    return a.map((q, i) => { const p = V(...q), nn = V(...(a[i + 1] || q)).sub(V(...(a[i - 1] || q))).normalize(), m = new THREE.Mesh(RINGGEO, new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#665522', transparent: true })); m.position.copy(p); m.lookAt(p.clone().add(nn)); til.add(m); return { p, n: nn, m }; }); };
   const aktG = new THREE.Group(); scene.add(aktG);
   const FJAER = []; const fj = (x, y, z) => FJAER.push(V(x, Math.max(y, bakke(x, z) + 3.5, 3), z));
   for (let i = 0; i < 6; i++) fj(-46 + i * 2.5, 41 - i * .3, -24 + i * 11);
@@ -666,7 +675,7 @@ const start = () => {
     // Slå sammen smådelene til én figur per ledd, så iPaden får mindre å tegne
     const fargeM = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
     for (const g of [K, H, ...AA, ...BB]) { const b = new Bygg(), bort = []; g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(); g.traverse(o => { if (o.isMesh && o.material.isMeshLambertMaterial && !o.material.map && o.material !== hattM && o.material !== kantM) { b.add(o.geometry, o.material.color, { m: inv.clone().multiply(o.matrixWorld), myk: 1 }); bort.push(o); } }); bort.forEach(o => o.parent.remove(o)); if (b.p.length) g.add(b.mesh(fargeM)); }
-    K.add(hjerter); const topp = .3 + HH;
+    hjerter.name = 'hjerter'; K.add(hjerter); const topp = .3 + HH;
     const blomster = new Bygg(); for (let i = 0; i < 16; i++) { const a = i * .3927, x = Math.sin(a) * w * 1.1, z = Math.cos(a) * .345; blomster.add(KULE, ['#ffd23e', '#ffffff', '#a98be0', '#8fd0ff'][i % 4], { x, y: .33, z, s: .062 }).add(KULE, '#fff6cf', { x: x * 1.13, y: .335, z: z * 1.13, s: .026 }); } const blomst = blomster.mesh(kroneMesh.material); H.add(blomst);
     const kr = new THREE.Mesh(kroneMesh.geometry, kroneMesh.material); kr.position.set(0, topp - .035, 0); kr.scale.set(1.02, 1.25, .9); H.add(kr); const br = new THREE.Mesh(hatter.briller.geometry, kroneMesh.material); br.position.set(0, .44, 0); br.scale.set(1.3, 1.3, 1.16); H.add(br);
     return { deler: jbDeler, lys: LYSROSA, farge: ROSA, hjerter, haarG, hals: p.hals, hode: p.hode, kle(q) { const [a, b] = { lue: p.blaa ? ['#ee6f8e', '#d9527a'] : ['#5468cf', '#3c4da8'], hjelm: ['#b5174b', '#8c0f39'], flosshatt: ['#ffc62e', '#e39a10'] }[q.hode] || [ROSA, KANT]; hattM.color.set(a); kantM.color.set(b); blomst.visible = q.hode === 'krans'; kr.visible = q.hode === 'krone'; br.visible = !!q.briller; if (this.sist !== q.drakt) tegnKjole(this.sist = q.drakt); } };
@@ -728,7 +737,7 @@ const start = () => {
 
   // ---------- Meldinger, oppdrag og paneler ----------
   let visVant = 0, visPremie = 0, mT; const meld = (t, sek = 2.6, les = true) => { const m = $('melding'); m.textContent = t; m.classList.add('vis'); clearTimeout(mT); mT = setTimeout(() => m.classList.remove('vis'), sek * 1000); if (les && spiller) Lyd.si(t); };
-  const status = () => { const o = finnO(aktiv), a = akt; if (S.gjort.slott) return 'Du har vunnet! Fly fritt';
+  const status = () => { if (kapp) return kapp.ned > 0 ? 'Klar til kappløp …' : `Kappløp: du ${kapp.i}, vennen ${kapp.vennI} av ${kapp.R.length}`; const o = finnO(aktiv), a = akt; if (S.gjort.slott) return 'Du har vunnet! Fly fritt';
     if (aktiv === 'lam') return baerer ? 'Fly lammet hjem til gården' : `${o.tekst} (${S.lam.filter(Boolean).length}/3)`;
     if (a.type === 'ring') return `${o.tekst} (${a.i}/${a.R.length})${a.frist > 0 ? ' ' + Math.ceil(a.frist) + ' s' : ''}`;
     if (a.type === 'baer') return `${a.har ? o.bring : o.tekst} (${a.i}/${a.til.length})`;
@@ -823,7 +832,7 @@ const start = () => {
 
   // ---------- Flyging ----------
   const tak = () => S.gjort.slott || kraft() === 5 ? 440 : 215 + kraft() * 18; let takT = -99, hintT = -99;
-  const minVinge = () => { const v = VINGER.find(v => v.id === S.vinge), k = 1 + kraft() * .06; return { ...v, cruise: v.cruise * k, loft: v.loft * k }; };
+  const minVinge = () => { if (kapp) return VINGER[0]; const v = VINGER.find(v => v.id === S.vinge), k = 1 + kraft() * .06; return { ...v, cruise: v.cruise * k, loft: v.loft * k }; };
   const sp = { p: V(), yaw: Math.PI, stig: 0, roll: 0, fart: 0, loft: 0, kast: false, modus: 'land', flaks: 9, paa: 'land', vent: 0 };
   const FOT = 1.08; let sx = 0, sy = 0, kYaw = 0, kStig = 0, kAvst = 6, hopp = 0, kombo = 0, komboT = 0, sted = '', laer = 0, snuT = 0, T = 0, varslet = 0;
   const tilStart = () => { sp.p.set(-48, bakke(-48, -42) + FOT + .35, -42); Object.assign(sp, { yaw: Math.PI, stig: 0, roll: 0, fart: 0, loft: 0, modus: 'land', kast: false }); for (const q of skjerf.pts) q.copy(sp.p); }; tilStart();
@@ -879,7 +888,7 @@ const start = () => {
     }
     if (S.gjort.topp) flagg.duk.position.y = damp(flagg.duk.position.y, 7, 1.2, dt);
 
-    spillOppdrag(dt);
+    if (kapp) spillKapp(dt); else spillOppdrag(dt);
     for (const m of STEINER) { m.lys = Math.max(0, m.lys - dt * 1.5); m.material.emissive.copy(m.material.color).multiplyScalar(m.lys * 1.6 + natt.value * .25); if (akt.c) m.position.y = akt.c.y - .1 + m.lys * .5; }
     port.position.y = damp(port.position.y, SLOTT.y - (S.gjort.slott ? 5 : 0), 1.2, dt);
     { const a = T * .036, w = V(Math.cos(a) * 330, 62 + Math.sin(a * 3) * 9, Math.sin(a) * 300 + 40), yaw = Math.atan2(Math.sin(a) * 330, -Math.cos(a) * 300); flokk.copy(w); for (const g of svaner) { const b = Math.abs(g.k) * 4.2, si = g.k * 3.8; g.position.set(w.x + Math.cos(yaw) * si + Math.sin(yaw) * b, w.y + Math.sin(T * 2 + g.k) * .5, w.z - Math.sin(yaw) * si + Math.cos(yaw) * b); g.rotation.y = yaw; g.v.forEach((v, i) => v.rotation.z = (i ? 1 : -1) * Math.sin(T * 5 + g.k) * .55); } }
@@ -946,11 +955,80 @@ const start = () => {
     skala.value = renderer.domElement.height / (2 * Math.tan(kamera.fov * Math.PI / 360)); himmel.position.copy(kamera.position); hav.position.set(kamera.position.x, 0, kamera.position.z); kamera.updateMatrixWorld(); };
   const soyle = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 120, 10, 1, true), new THREE.MeshBasicMaterial({ color: '#ffe37a', transparent: true, opacity: .28, depthWrite: false, side: THREE.DoubleSide, fog: false })); soyle.visible = false; scene.add(soyle);
   const merke = $('merke'), pil = merke.querySelector('i');
-  const visMerke = () => { let m = spiller && !pause && laer > 2 ? maal() : null; if (m && S.grad === 2 && m.distanceTo(sp.p) > 260) m = null; merke.hidden = !m; soyle.visible = !!m && akt.type !== 'ring'; if (!m) return; soyle.position.set(m.x, m.y + 60, m.z); _t.copy(m); if (aktiv !== 'ring') _t.y += aktiv === 'troll' ? 1 : 4; const d = m.distanceTo(sp.p); _t.applyMatrix4(kamera.matrixWorldInverse); const bak = _t.z > 0; _t.applyMatrix4(kamera.projectionMatrix); let x = _t.x, y = _t.y; if (bak) { x = -x; y = -y; } const kx = 1 - 90 / bredde, ky = 1 - (y < 0 ? 360 : 200) / Math.max(hoyde, 420), ute = bak || Math.abs(x) > kx || Math.abs(y) > ky; if (ute) { const k = Math.min(kx / Math.max(Math.abs(x), .001), ky / Math.max(Math.abs(y), .001)); if (bak || k < 1) { x *= k; y *= k; } pil.style.transform = `rotate(${Math.atan2(-y * hoyde, x * bredde)}rad)`; } merke.classList.toggle('ute', ute); merke.style.opacity = d < 14 ? 0 : 1; merke.style.transform = `translate(${(x + 1) / 2 * bredde}px,${(1 - y) / 2 * hoyde}px)`; };
+  const visMerke = () => { let m = spiller && !pause && laer > 2 ? (kapp ? kapp.R[Math.min(kapp.i, kapp.R.length - 1)].p : maal()) : null; if (m && S.grad === 2 && m.distanceTo(sp.p) > 260) m = null; merke.hidden = !m; soyle.visible = !!m && !kapp && akt.type !== 'ring'; if (!m) return; soyle.position.set(m.x, m.y + 60, m.z); _t.copy(m); if (aktiv !== 'ring') _t.y += aktiv === 'troll' ? 1 : 4; plasserMerke(merke, pil, _t, m.distanceTo(sp.p) < 14); };
+  const plasserMerke = (el, pil, p, skjul) => { p.applyMatrix4(kamera.matrixWorldInverse); const bak = p.z > 0; p.applyMatrix4(kamera.projectionMatrix); let x = p.x, y = p.y; if (bak) { x = -x; y = -y; } const kx = 1 - 90 / bredde, ky = 1 - (y < 0 ? 360 : 200) / Math.max(hoyde, 420), ute = bak || Math.abs(x) > kx || Math.abs(y) > ky; if (ute) { const k = Math.min(kx / Math.max(Math.abs(x), .001), ky / Math.max(Math.abs(y), .001)); if (bak || k < 1) { x *= k; y *= k; } pil.style.transform = `rotate(${Math.atan2(-y * hoyde, x * bredde)}rad)`; } el.classList.toggle('ute', ute); el.style.opacity = skjul && !ute ? 0 : 1; el.style.transform = `translate(${(x + 1) / 2 * bredde}px,${(1 - y) / 2 * hoyde}px)`; };
+
+  // ---------- Spill sammen: to enheter kobles direkte med en kode på fire bilder ----------
+  let kapp = null; const kappG = new THREE.Group(); scene.add(kappG);
+  const KAPPLOP = [[-30, 46, 40], [10, 38, 118], [60, 27, 205], [98, 16, 285], [120, 9.5, 340], [165, 18, 398], [240, 28, 372], [296, 36, 290], [324, 42, 205], [316, 46, 130]];
+  const stoppKapp = () => { kapp = null; kappG.clear(); aktG.visible = true; visHud(); };
+  const startKapp = side => { stoppKapp(); kapp = { R: lagRinger(KAPPLOP, 0, kappG), i: 0, vennI: 0, ned: 4 }; aktG.visible = false; if (!panel.hidden) lukk(); tilStart(); sp.p.x += side * 5; visHud(); };
+  const spillKapp = dt => { const k = kapp, p = sp.p; if (k.ned > 0) { const n = Math.ceil(k.ned); k.ned -= dt; sp.modus = 'land'; sp.fart = 0; sp.stig = 0; sp.yaw = Math.PI; p.y = Math.max(p.y, bakke(p.x, p.z) + FOT); if (n !== Math.ceil(k.ned)) { meld(k.ned > 0 ? String(Math.ceil(k.ned)) : 'Fly!', .9, false); Lyd.stein(k.ned > 0 ? 0 : 3); if (k.ned <= 0) visHud(); } return; }
+    k.R.forEach((r, i) => { const na = i === k.i; r.m.visible = i >= k.i - 1; r.m.material.color.set(i < k.i ? '#7ddb7a' : na ? '#ffc62e' : '#ffffff'); r.m.material.opacity = na ? 1 : .55; r.m.scale.setScalar(na ? 1.1 + Math.sin(T * 5) * .07 : 1); });
+    const r = k.R[k.i]; if (r && p.distanceTo(r.p) < 8.5 && Math.abs(_t.copy(p).sub(r.p).dot(r.n)) < 2.5) { Lyd.pling(k.i % 8); drys(r.p, 30, ['#ffc62e', '#fff'], { spre: 9 }); k.i++; Sammen.send({ t: 'ring', i: k.i }); visHud(); if (k.i === k.R.length) { const vant = k.vennI < k.R.length; Lyd.fanfare(); if (vant) drys(p, 60, ['#ffc62e', '#ee6f8e', '#ffffff', '#6affc0'], { spre: 10, liv: 1.6 }); meld(vant ? 'Du vant kappløpet!' : 'Du kom i mål! Bra fløyet!', 4); varslet = T + 1; stoppKapp(); } } };
+  const Sammen = (() => {
+    const BILDER = ['fjaer', 'lam', 'hval', 'troll', 'topp', 'sky', 'sel', 'slott'], NAVN = ['fjær', 'lam', 'hval', 'troll', 'fjell', 'sky', 'sel', 'slott'], bilde = i => `<svg role="img" aria-label="${NAVN[i]}"><use href="#i-${BILDER[i]}"/></svg>`;
+    const PEER = location.hostname === 'localhost' ? { host: 'localhost', port: 9123, path: '/', secure: false } : {}, vEl = $('venn'), vPil = vEl.querySelector('i');
+    let peer = null, linje = null, vert = false, sistInn = 0, sistUt = 0, sistTid = 0, venn = null, forsok = 0, vent = 0;
+    const lastPeer = () => window.Peer ? Promise.resolve() : new Promise((ok, feil) => { const e = document.createElement('script'); e.src = 'bibliotek/peerjs.min.js'; e.onload = ok; e.onerror = feil; document.head.append(e); });
+    const send = d => { if (linje?.open) linje.send(d); };
+    const vis = html => { slippAlt(); pause = true; panel.hidden = false; ark.innerHTML = html; const a = $('s-avbryt'); if (a) a.onclick = () => { slutt(); lukk(); }; };
+    const feil = t => { slutt(); vis(`<h2>Det gikk ikke</h2><p>${t}</p><div class="rad"><button class="stor" id="s-igjen">Prøv igjen</button><button class="enkel" id="s-avbryt">Lukk</button></div>`); $('s-igjen').onclick = meny; };
+    // Figuren til den andre er en kopi av vår egen, laget med den andres klær
+    const lagVenn = v => { const jeg = { figur: S.figur, paa: S.paa, vinge: S.vinge }, last = [baerer, akt.last].filter(Boolean); last.forEach(o => kropp.remove(o)); S.figur = v.figur; S.paa = v.paa; pynt(); settVinge(v.vinge);
+      const rot = fig.clone(true), par = new Map(), gaa = (a, b) => { par.set(a, b); a.children.forEach((c, i) => gaa(c, b.children[i])); }; gaa(fig, rot); const g = o => par.get(o), jb = baerfig();
+      const kopi = new Map(); rot.traverse(m => { if (!m.isMesh || m.material.isShaderMaterial) return; if (!kopi.has(m.material)) { const n = m.material.clone(); if (n.map?.isCanvasTexture) { const c = document.createElement('canvas'); c.width = n.map.image.width; c.height = n.map.image.height; c.getContext('2d').drawImage(n.map.image, 0, 0); n.map = new THREE.CanvasTexture(c); n.map.colorSpace = THREE.SRGBColorSpace; } kopi.set(m.material, n); } m.material = kopi.get(m.material); });
+      const deler = { rot, kropp: g(kropp), hodet: g(hodet), arm: arm.map(g), bein: bein.map(g), haar: g(jb.haarG), sider: ving[S.vinge].sider.map(q => ({ inn: g(q.inn), ytt: g(q.ytt) })), sf: S.vinge === 'sommerfugl', slitt: [...kopi.values()] };
+      const bort = []; rot.traverse(o => { if (!o.visible || o.name === 'hjerter') bort.push(o); }); bort.forEach(o => o.removeFromParent());
+      Object.assign(S, jeg); pynt(); settVinge(jeg.vinge); last.forEach(o => kropp.add(o)); return deler; };
+    const fjernVenn = () => { if (!venn) return; scene.remove(venn.d.rot); venn.d.slitt.forEach(m => { m.map?.dispose(); m.dispose(); }); venn = null; };
+    // Alt som kommer utenfra blir kontrollert før det brukes
+    const tall = (x, a, b) => typeof x === 'number' && Number.isFinite(x) ? clamp(x, a, b) : 0, klaer = p => { const u = { hode: '', drakt: '', briller: '', kappe: '' }; for (const k of KLAER) if (p && p[k.plass] === k.id) u[k.plass] = k.id; return u; };
+    const motta = d => { if (!d || typeof d !== 'object') return; sistInn = performance.now();
+      if (d.t === 'hei') { fjernVenn(); const v = { figur: ['jordbaer', 'blaabaer', 'fersken'].includes(d.figur) ? d.figur : 'jordbaer', paa: klaer(d.paa), vinge: VINGER.some(x => x.id === d.vinge) ? d.vinge : 'fugl' }; venn = { d: lagVenn(v), p: null, m: null, yaw: 0, stig: 0, roll: 0, fart: 0, modus: 0, flaks: 9, tilt: 0, f: 0, vekst: tall(d.k, 0, 5) }; scene.add(venn.d.rot); venn.d.rot.visible = false; }
+      else if (d.t === 'p' && venn && Array.isArray(d.v)) { const [x, y, z, yaw, stig, roll, fart, modus] = d.v; venn.m = { p: V(tall(x, -2000, 2000), tall(y, -5, 600), tall(z, -2000, 2000)), yaw: tall(yaw, -1e6, 1e6), stig: tall(stig, -2, 2), roll: tall(roll, -2, 2), fart: tall(fart, 0, 100), modus: tall(modus, 0, 2), alder: 0 }; if (!venn.p) { venn.p = venn.m.p.clone(); venn.yaw = venn.m.yaw; } if (d.f) venn.flaks = 0; }
+      else if (d.t === 'tid' && !vert && !akt.natt && finale <= 0) S.tid = tall(d.k, 0, .9999);
+      else if (d.t === 'hjerte' && venn?.p) { hjerter(venn.p); Lyd.pling(4); }
+      else if (d.t === 'kapp') { startKapp(vert ? -1 : 1); if (!d.svar) send({ t: 'kapp', svar: 1 }); }
+      else if (d.t === 'ring' && kapp) { kapp.vennI = tall(d.i, 0, kapp.R.length) | 0; if (kapp.vennI >= kapp.R.length) meld('Vennen din kom først! Fly i mål du også.', 3); visHud(); } };
+    const hjerter = p => drys(_t.copy(p).setY(p.y + 1.5), 26, ['#ee6f8e', '#ff9db4', '#ffffff'], { vy: 5, spre: 3, g: 1, liv: 1.6, s: .5 });
+    const hei = () => send({ t: 'hei', figur: S.figur, paa: S.paa, vinge: S.vinge, k: kraft() });
+    const koblet = c => { linje = c; clearTimeout(vent); sistInn = performance.now(); c.on('data', motta); c.on('close', () => { if (linje === c) borte(); }); c.on('error', () => { if (linje === c) borte(); }); hei(); $('hjerte').hidden = false; if (!spiller) $('fly').onclick(); lukk(); meld('Nå flyr dere sammen!', 3); Lyd.fanfare(); };
+    const borte = () => { slutt(); if (kapp) stoppKapp(); meld('Vennen din er borte. Koble til på nytt fra menyen.', 4); };
+    const slutt = () => { clearTimeout(vent); const l = linje, q = peer; linje = peer = null; try { l?.close(); q?.destroy(); } catch {} fjernVenn(); vEl.hidden = true; $('hjerte').hidden = true; if (kapp) stoppKapp(); };
+    const ID = kode => 'soria-moria-slott-v1-' + kode.join('');
+    const lag = async () => { vert = true; const kode = Array.from(crypto.getRandomValues(new Uint8Array(4)), x => x % 8); vis(`<h2>Lag et spill</h2><p>Et øyeblikk …</p><button class="enkel" id="s-avbryt">Avbryt</button>`);
+      try { await lastPeer(); } catch { return feil('Du må ha nett for å spille sammen.'); }
+      const q = peer = new Peer(ID(kode), PEER); q.on('open', () => { if (peer !== q) return; forsok = 0; vis(`<h2>Vis disse bildene</h2><p>Den andre trykker «Spill sammen», «Bli med», og så de samme bildene.</p><div class="bilder kode">${kode.map(i => `<div>${bilde(i)}</div>`).join('')}</div><p role="status">Venter på den andre …</p><button class="enkel" id="s-avbryt">Avbryt</button>`); });
+      q.on('connection', c => { if (peer !== q || linje) { c.on('open', () => c.close()); return; } linje = c; c.on('open', () => koblet(c)); setTimeout(() => { if (linje === c && !c.open) linje = null; }, 15000); });
+      q.on('error', e => { if (peer !== q || linje?.open) return; if (e.type === 'unavailable-id' && forsok++ < 5) { q.destroy(); return lag(); } feil('Fikk ikke kontakt. Sjekk at iPaden er på nett.'); }); };
+    const bliMed = () => { vert = false; const valgt = []; vis(`<h2>Trykk på bildene</h2><p>Trykk de fire bildene i samme rekkefølge som på den andre skjermen.</p><div class="bilder kodefelt">${'<div></div>'.repeat(4)}</div><div class="bilder">${BILDER.map((_, i) => `<button data-b="${i}" aria-label="${NAVN[i]}">${bilde(i)}</button>`).join('')}</div><div class="rad"><button class="enkel" id="s-visk">Visk ut</button><button class="enkel" id="s-avbryt">Avbryt</button></div>`);
+      const felt = [...ark.querySelector('.kodefelt').children], tegn = () => felt.forEach((f, i) => f.innerHTML = i in valgt ? bilde(valgt[i]) : ''); $('s-visk').onclick = () => { valgt.pop(); tegn(); };
+      ark.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { if (valgt.length > 3) return; valgt.push(+b.dataset.b); Lyd.pling(valgt.length); tegn(); if (valgt.length === 4) setTimeout(() => valgt.length === 4 && ring(valgt), 350); }); };
+    const ring = async kode => { vis(`<h2>Kobler til …</h2><div class="bilder kode">${kode.map(i => `<div>${bilde(i)}</div>`).join('')}</div><button class="enkel" id="s-avbryt">Avbryt</button>`); try { await lastPeer(); } catch { return feil('Du må ha nett for å spille sammen.'); }
+      const q = peer = new Peer(PEER); vent = setTimeout(() => { if (peer === q && !linje) feil('Fikk ikke kontakt med den andre. Prøv at begge er på samme wifi.'); }, 20000);
+      q.on('open', () => { if (peer !== q) return; const c = q.connect(ID(kode), { reliable: true }); c.on('open', () => { if (peer === q) koblet(c); }); }); q.on('error', e => { if (peer !== q || linje) return; feil(e.type === 'peer-unavailable' ? 'Fant ikke spillet. Sjekk at bildene er like, og at den andre venter.' : 'Fikk ikke kontakt. Sjekk at iPaden er på nett.'); }); };
+    const meny = () => { if (linje?.open) { vis(`<h2>Dere flyr sammen</h2><div class="liste"><button class="kort" id="s-kapp"><svg><use href="#i-ring"/></svg><span>Kappløp<small>Først gjennom ti ringer</small></span></button><button class="kort" id="s-til"><svg><use href="#i-sammen"/></svg><span>Fly til vennen din<small>Så dere er på samme sted</small></span></button><button class="kort" id="s-slutt"><svg><use href="#i-ut"/></svg><span>Slutt å spille sammen<small>Du flyr videre alene</small></span></button></div><button class="stor" id="s-videre">Fly videre</button>`);
+        $('s-videre').onclick = lukk; $('s-kapp').onclick = () => { send({ t: 'kapp' }); startKapp(vert ? -1 : 1); }; $('s-til').onclick = () => { lukk(); if (venn?.p && !kapp) { sp.p.copy(venn.p); sp.p.x += 4; sp.p.y = Math.min(sp.p.y + 5, tak()); sp.modus = 'luft'; sp.fart = 12; sp.loft = 4; sp.yaw = venn.yaw; } }; $('s-slutt').onclick = () => { slutt(); lukk(); }; return; }
+      vis(`<h2>Spill sammen</h2><p>Dere trenger hver deres iPad. Den ene lager et spill, og den andre blir med.</p><div class="liste"><button class="kort" id="s-lag"><svg><use href="#i-slott"/></svg><span>Lag et spill<small>Du får fire bilder</small></span></button><button class="kort" id="s-med"><svg><use href="#i-sammen"/></svg><span>Bli med<small>Trykk de fire bildene</small></span></button></div><p><small>Til voksne: en nettjeneste (PeerJS) hjelper enhetene å finne hverandre og ser IP-adressene. Ingen navn, bilder eller meldinger sendes.</small></p><button class="enkel" id="s-avbryt">Lukk</button>`); $('s-lag').onclick = lag; $('s-med').onclick = bliMed; };
+    $('hjerte').onclick = e => { e.currentTarget.blur(); send({ t: 'hjerte' }); hjerter(sp.p); Lyd.pling(4); };
+    let sistFlaks = 9, utseende = '';
+    const oppdater = dt => { if (!linje?.open) return; const naa = performance.now(); if (naa - sistInn > 15000) return borte();
+      if (sp.flaks < sistFlaks) sistFlaks = -1; if (naa - sistUt > 66) { sistUt = naa; const r = x => Math.round(x * 100) / 100; send({ t: 'p', v: [r(sp.p.x), r(sp.p.y), r(sp.p.z), r(sp.yaw), r(sp.stig), r(sp.roll), pause || !spiller ? 0 : r(sp.fart), sp.modus === 'luft' ? 0 : sp.modus === 'land' ? 1 : 2], f: sistFlaks < 0 ? 1 : 0 }); sistFlaks = sp.flaks; }
+      const u = S.figur + JSON.stringify(S.paa) + S.vinge + kraft(); if (u !== utseende) { if (utseende) hei(); utseende = u; } if (vert && naa - sistTid > 3000) { sistTid = naa; send({ t: 'tid', k: S.tid }); }
+      const v = venn; if (!v?.m) { vEl.hidden = true; return; } const m = v.m, d = v.d; m.alder += dt; const luft = m.modus === 0, c = luft ? Math.cos(m.stig) * m.fart : m.fart, fram = Math.min(m.alder, .3); _h.set(m.p.x - Math.sin(m.yaw) * c * fram, m.p.y + (luft ? Math.sin(m.stig) * m.fart * fram : 0), m.p.z - Math.cos(m.yaw) * c * fram); if (v.p.distanceTo(_h) > 60) v.p.copy(_h); else v.p.lerp(_h, 1 - Math.exp(-9 * dt));
+      v.yaw += vinkel(m.yaw - v.yaw) * (1 - Math.exp(-9 * dt)); v.stig = damp(v.stig, m.stig, 8, dt); v.roll = damp(v.roll, m.roll, 8, dt); v.fart = damp(v.fart, m.fart, 6, dt); v.flaks += dt;
+      d.rot.visible = true; d.rot.position.copy(v.p); d.rot.rotation.set(luft ? v.stig : 0, v.yaw, v.roll); v.tilt = damp(v.tilt, luft ? lerp(.8, 1.36, smooth(7, 18, v.fart)) : m.modus === 2 ? .5 : v.fart * .025, 6, dt); d.kropp.rotation.x = -v.tilt; d.hodet.rotation.set(v.tilt * .62, 0, 0);
+      const q = v.flaks / .42, slag = luft ? (q < 1 ? vingeslag(q) : .15 + Math.sin(naa * .0017) * .05) : 0, etter = luft && q < 1.15 ? vingeslag(clamp(q - .13)) : slag, lop = Math.sin(naa * .013) * clamp(v.fart / 6), stup = luft ? smooth(.3, .9, -v.stig) : 0; v.f = damp(v.f, luft ? 0 : 1, 7, dt);
+      d.arm.forEach((a, i) => { const k = i ? 1 : -1; a.rotation.set(luft ? -.25 + slag * .3 : k * lop * .9, 0, k * (luft ? .75 - stup * .5 : .15)); }); d.bein.forEach((b, i) => b.rotation.x = luft ? Math.sin(naa * .003 + i * 2) * .14 : (i ? -1 : 1) * lop); if (d.haar) d.haar.rotation.x = luft ? -v.tilt * .45 : 0;
+      for (const { inn: a, ytt: b } of d.sider) { a.rotation.set(0, -slag * (1 - v.f) - v.f * .75, -stup * .7 + v.f * (d.sf ? 0 : .35)); b.rotation.set(0, -(etter * .9 + (etter - slag) * .5) * (1 - v.f) - v.f * .15, -stup * .6 - v.f * 1.75); b.scale.setScalar(1 - v.f * .25); a.parent.parent.scale.setScalar(.82 + v.vekst * .066); }
+      vEl.hidden = !spiller || pause; if (!vEl.hidden) plasserMerke(vEl, vPil, _t.copy(v.p).setY(v.p.y + 2.6), v.p.distanceTo(sp.p) < 25); };
+    return { oppdater, send, meny, slutt, get koblet() { return !!linje?.open; }, get venn() { return venn; }, get vert() { return vert; } };
+  })();
 
   let sist = 0, treg = 0, ant = 0;
   const steg = dt => { T += dt; tid.value = T; if (spiller) oppdater(dt); animer(dt); kameraet(dt); visMerke(); };
-  const lokke = t => { requestAnimationFrame(lokke); const raa = (t - sist) / 1000, dt = Math.min(raa, .05); sist = t; if (!pause) steg(dt); renderer.render(scene, kamera); if (spiller) Lyd.oppdater(sp.modus === 'luft' && !pause ? sp.fart : 0);
+  const lokke = t => { requestAnimationFrame(lokke); const raa = (t - sist) / 1000, dt = Math.min(raa, .05); sist = t; if (!pause) steg(dt); Sammen.oppdater(Math.min(raa, .25)); renderer.render(scene, kamera); if (spiller) Lyd.oppdater(sp.modus === 'luft' && !pause ? sp.fart : 0);
     if (raa < .5) { if (++ant > 0) treg += raa; if (ant === 90) { if (treg / 90 > .026) { if (S.grafikk === 'auto' && S.gnivaa > 0 && px <= 1.6) { settKvalitet(S.gnivaa - 1); lagre(); } else if (px > .8) { px = Math.max(.8, px * .8); tilpass(); } else if (S.grafikk === 'auto' && S.gnivaa > 0) { settKvalitet(S.gnivaa - 1); lagre(); } } treg = 0; ant = -30; } } };
   document.addEventListener('visibilitychange', () => { Lyd.pause(document.hidden || !spiller); if (document.hidden) slippAlt(); });
 
@@ -963,17 +1041,18 @@ const start = () => {
     ark.querySelectorAll('[data-klaer]').forEach(b => b.onclick = () => { const k = KLAER.find(k => k.id === b.dataset.klaer); S.paa[k.plass] = S.paa[k.plass] === k.id ? '' : k.id; pynt(); lagre(); ark.querySelectorAll('[data-klaer]').forEach(c => { const q = KLAER.find(k => k.id === c.dataset.klaer), paa = S.paa[q.plass] === q.id; c.setAttribute('aria-pressed', paa); if (!c.disabled) c.querySelector('small').textContent = paa ? 'Har på' : 'Ta på'; }); }); };
   const GNAVN = { auto: 'Automatisk', fin: 'Finest', enkel: 'Enkel og rask' };
   $('meny').onclick = () => { const kort = (id, ik, navn, info) => `<button class="kort" id="${id}"><svg style="color:#5fa5dc"><use href="#i-${ik}"/></svg><span>${navn}<small>${info}</small></span></button>`;
-    aapne('Meny', kort('m-stil', 'genser', 'Bytt utseende', 'Figur og klær du har vunnet') + kort('m-vinger', 'vinge', 'Bytt vinger', 'Se hvilke du har') + kort('m-oppdrag', 'ring', 'Oppdrag og kart', 'Velg hva du vil gjøre') + kort('m-grafikk', 'gnist', 'Grafikk', GNAVN[S.grafikk]) + kort('m-ny', 'ny', PAA_EGEN ? 'Oppdater spillet' : 'Ny versjon?', `Du har versjon ${VERSJON}`) + (PAA_EGEN ? '' : kort('m-flytt', 'gnist', 'Flytt til egen side', 'Ta med framgangen')) + kort('m-ut', 'ut', 'Avslutt', 'Alt blir lagret'));
+    aapne('Meny', (PAA_EGEN ? kort('m-sammen', 'sammen', 'Spill sammen', Sammen.koblet ? 'Dere flyr sammen' : 'To iPader, samme himmel') : '') + kort('m-stil', 'genser', 'Bytt utseende', 'Figur og klær du har vunnet') + kort('m-vinger', 'vinge', 'Bytt vinger', 'Se hvilke du har') + kort('m-oppdrag', 'ring', 'Oppdrag og kart', 'Velg hva du vil gjøre') + kort('m-grafikk', 'gnist', 'Grafikk', GNAVN[S.grafikk]) + kort('m-ny', 'ny', PAA_EGEN ? 'Oppdater spillet' : 'Ny versjon?', `Du har versjon ${VERSJON}`) + (PAA_EGEN ? '' : kort('m-flytt', 'gnist', 'Flytt til egen side', 'Ta med framgangen')) + kort('m-ut', 'ut', 'Avslutt', 'Alt blir lagret'));
     $('m-grafikk').onclick = () => { S.grafikk = { auto: 'fin', fin: 'enkel', enkel: 'auto' }[S.grafikk]; settKvalitet(S.grafikk === 'enkel' ? 0 : 2); lagre(); $('m-grafikk').querySelector('small').textContent = GNAVN[S.grafikk]; };
     // Under claude.ai må siden ikke laste seg selv på nytt: den kjører i en ramme der, og adressen til rammen kan slutte å virke
     $('m-ny').onclick = async () => { lagre(); if (PAA_EGEN) { const b = $('m-ny').querySelector('small'); b.textContent = 'Ser etter …'; let ny = 0; try { ny = +(await (await fetch('versjon.txt?t=' + Date.now(), { cache: 'no-store' })).text()); } catch {} if (ny > VERSJON) location.reload(); else b.textContent = ny ? `Du har den nyeste (${VERSJON})` : 'Fikk ikke kontakt med nettet'; return; }
       aapne('Få ny versjon', '', `<p>Du har <b>versjon ${VERSJON}</b>. Alt er lagret.</p><p>1. Lukk spillet helt: sveip opp fra bunnen, hold litt, og sveip spillet bort.</p><p>2. Åpne spillet igjen fra ikonet på Hjem-skjermen.</p>`); };
+    if ($('m-sammen')) $('m-sammen').onclick = Sammen.meny;
     if ($('m-flytt')) $('m-flytt').onclick = () => { lagre(); const l = EGEN_SIDE + '#f=' + pakk(); aapne('Flytt til egen side', '', `<p>Spillet har fått sin egen side. Åpne lenken i Safari, så blir fjær, oppdrag og klær med.</p><p><a href="${l}" target="_blank" rel="noopener"><b>Åpne den nye siden</b></a></p><p><button class="kort" id="kopier">Kopier lenken</button></p><p>Vent med å trykke «Fly videre» på den nye siden til du har lagt den på Hjem-skjermen.</p>`); $('kopier').onclick = async e => { try { await navigator.clipboard.writeText(l); e.target.textContent = 'Kopiert! Lim den inn i Safari'; } catch { e.target.textContent = 'Fikk ikke kopiert. Bruk lenken over'; } }; };
     $('m-stil').onclick = () => tilStartskjerm(false); $('m-vinger').onclick = () => $('fjaer').onclick(); $('m-oppdrag').onclick = () => $('mal').onclick(); $('m-ut').onclick = () => tilStartskjerm(true); };
   const fly = $('fly'); fly.disabled = false; $('nyttstart').hidden = !(Object.keys(S.gjort).length || S.fjaer.length); fly.textContent = $('nyttstart').hidden ? 'Fly!' : 'Fly videre';
   fly.onclick = () => { fly.blur(); Lyd.start(); spiller = true; sp.flaks = 9; inn.trykk = false; $('start').hidden = $('hadet').hidden = true; $('hud').hidden = false; sp.modus = 'land'; laer = S.laert ? 4 : 0; visHud(); if (S.laert) meld(S.gjort.slott ? 'Velkommen tilbake!' : finnO(aktiv).tekst); };
   window.claude?.hot?.snapshot?.(() => S);
-  window.Spill = { kamera, fig, get dreie() { return dreie; }, settKvalitet, renderer, gress, KLAER, pynt, settVinge, sp, inn, taster, steg, kast, under, hval, nese, lam, KVE, TOPP, SLOTT, kraft, maal, settAktiv, NIVAA, skyer, natt, bakke, get akt() { return akt; }, get aktiv() { return aktiv; }, nyttSpill, STEINER, gaate, tak, get S() { return S; }, get T() { return T; } };
+  window.Spill = { Sammen, get kapp() { return kapp; }, kamera, fig, get dreie() { return dreie; }, settKvalitet, renderer, gress, KLAER, pynt, settVinge, sp, inn, taster, steg, kast, under, hval, nese, lam, KVE, TOPP, SLOTT, kraft, maal, settAktiv, NIVAA, skyer, natt, bakke, get akt() { return akt; }, get aktiv() { return aktiv; }, nyttSpill, STEINER, gaate, tak, get S() { return S; }, get T() { return T; } };
   requestAnimationFrame(lokke);
 };
 if (PAA_EGEN && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
