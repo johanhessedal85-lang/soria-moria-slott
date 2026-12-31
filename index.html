@@ -186,7 +186,7 @@ let frø = 7;
 const rnd = (a = 0, b = 1) => { frø = (frø * 16807) % 2147483647; return a + (b - a) * frø / 2147483647; };
 
 // ---------- Lagring: framgangen ligger bare i denne nettleseren ----------
-const VERSJON = 18; // øk med én for hver nye utgave, vises i menyen
+const VERSJON = 19; // øk med én for hver nye utgave, vises i menyen
 const NOKKEL = 'luft-under-vingene.v1';
 const NY = () => ({ fjaer: [], gjort: {}, lam: [0, 0, 0], vinge: 'fugl', hud: 1, haar: 0, hf: 2, genser: 0, laert: false, lyd: true, stemme: '', del: {}, tid: .02, grad: 0, vunnet: [], premie: 0, bok: [], grafikk: 'auto', gnivaa: 2, zoom: 0, figur: 'jordbaer', farger: {}, paa: { hode: '', drakt: '', briller: '', kappe: '' } });
 let S = NY();
@@ -215,7 +215,7 @@ const OPPDRAG = [
   { id: 'topp', navn: 'Snøtind', tekst: 'Land på toppen av Snøtind', ferdig: 'Du nådde toppen!' },
   { id: 'troll', navn: 'Trollet', tekst: 'Land på nesa til trollet', ferdig: 'Atsjo! Trollet nøs!' },
   { id: 'post', navn: 'Posten', type: 'baer', ikon: 'post', tekst: 'Hent et brev i bygda', bring: 'Fly brevet til mottakeren', ferdig: 'Alle har fått post!' },
-  { id: 'svaner', navn: 'Svanene', type: 'svaner', ikon: 'svaner', tekst: 'Fly tett sammen med svanene', ferdig: 'Svanene er vennene dine nå!' },
+  { id: 'svaner', navn: 'Svanene', type: 'svaner', ikon: 'svaner', tekst: 'Fly bort til svanene', folge: 'Svanene følger deg! Fly videre', ferdig: 'Svanene er vennene dine nå!' },
   { id: 'ring2', navn: 'Vulkanløypa', type: 'ring', ikon: 'ring', tekst: 'Fly gjennom Vulkanløypa', ferdig: 'Du klarte Vulkanløypa!' },
   { id: 'blaabaer', navn: 'Blåbær', type: 'samle', ikon: 'baer', tekst: 'Plukk blåbær på Skogøya', ferdig: 'Kurven er full av blåbær!' },
   { id: 'gaate1', navn: 'Steingåten', type: 'gaate', ikon: 'gaate', tekst: 'Løs gåten på Steinøya', ferdig: 'Du løste gåten!' },
@@ -787,7 +787,7 @@ const start = () => {
     if (a.type === 'ring') return `${o.tekst} (${a.i}/${a.R.length})${a.frist > 0 ? ' ' + Math.ceil(a.frist) + ' s' : ''}`;
     if (a.type === 'baer') return `${a.har ? o.bring : o.tekst} (${a.i}/${a.til.length})`;
     if (a.P) return `${a.hint || o.tekst} (${a.tatt.size}/${a.P.length})`; if (a.type === 'sky') return `${o.tekst} (${a.tatt.size}/${a.antall})`;
-    if (a.type === 'svaner') return `${o.tekst} (${Math.floor(a.sek)}/${a.maks} s)`; return o.tekst; };
+    if (a.type === 'svaner') return `${flokkF ? o.folge : o.tekst} (${Math.floor(a.sek)}/${a.maks} s)`; return o.tekst; };
   const visHud = () => { $('fjaer').querySelector('b').textContent = antall(); const h = ikon(finnO(aktiv));
     $('mal').querySelector('span').textContent = status(); $('mal').querySelector('use').setAttribute('href', h); $('merke').querySelector('use').setAttribute('href', h); $('lyd').textContent = S.lyd ? 'Lyd på' : 'Lyd av'; };
   let sistLaast = VINGER.filter(v => antall() >= v.pris).length;
@@ -832,12 +832,12 @@ const start = () => {
     if (akt.type === 'sky') akt.tatt = new Set(d || []); if (akt.type === 'svaner') akt.sek = d || 0;
     for (const m of STEINER) { m.visible = !!akt.c; if (akt.c) m.position.set(akt.c.x + m.dx, akt.c.y, akt.c.z + m.dz); } gaate.fase = 'av'; visHud(); };
   // Svaneflokken
-  const svaner = Array.from({ length: 7 }, (_, i) => { const g = new THREE.Group(), v = [-1, 1].map(s => { const p = new THREE.Group(); p.position.set(s * .3, .2, 0); p.add(new Bygg().add(GLATT, '#fff', { x: s * 1.5, sx: 1.6, sy: .08, sz: .6, myk: 1 }).mesh()); g.add(p); return p; }); g.add(new Bygg().add(GLATT, '#fff', { sx: .5, sy: .42, sz: 1.3, myk: 1 }).add(GLATT, '#fff', { y: .15, z: -1.9, sx: .16, sy: .16, sz: 1.1, myk: 1 }).add(GLATT, '#fff', { y: .2, z: -2.9, s: .25, myk: 1 }).add(kjegle(5), '#ff8a2b', { y: .16, z: -3.25, rx: -1.57, sx: .12, sy: .45, sz: .12 }).mesh()); g.v = v; g.k = Math.ceil(i / 2) * (i % 2 ? 1 : -1); g.scale.setScalar(1.2); scene.add(skygg(g)); return g; }), flokk = V(0, 60, 340);
+  const svaner = Array.from({ length: 7 }, (_, i) => { const g = new THREE.Group(), v = [-1, 1].map(s => { const p = new THREE.Group(); p.position.set(s * .3, .2, 0); p.add(new Bygg().add(GLATT, '#fff', { x: s * 1.5, sx: 1.6, sy: .08, sz: .6, myk: 1 }).mesh()); g.add(p); return p; }); g.add(new Bygg().add(GLATT, '#fff', { sx: .5, sy: .42, sz: 1.3, myk: 1 }).add(GLATT, '#fff', { y: .15, z: -1.9, sx: .16, sy: .16, sz: 1.1, myk: 1 }).add(GLATT, '#fff', { y: .2, z: -2.9, s: .25, myk: 1 }).add(kjegle(5), '#ff8a2b', { y: .16, z: -3.25, rx: -1.57, sx: .12, sy: .45, sz: .12 }).mesh()); g.v = v; g.k = Math.ceil(i / 2) * (i % 2 ? 1 : -1); g.scale.setScalar(1.2); scene.add(skygg(g)); return g; }), flokk = V(330, 62, 40), flokkP = V(330, 62, 40); let flokkF = false, flokkA = 0, flokkY = 0;
   const naerSky = () => { let b = null, m = 1e9; skyer.forEach((q, i) => { if (akt.tatt.has(i)) return; const d = Math.hypot(q.x - sp.p.x, q.z - sp.p.z); if (d < m) { m = d; b = q; } }); return b && V(b.x, b.y + 5, b.z); };
   const maal = () => { if (S.gjort.slott) return null; const a = akt;
     if (aktiv === 'lam') { if (baerer) return KVE; let b = null, m = 1e9; for (const l of lam) if (!S.lam[l.i]) { const d = l.position.distanceTo(sp.p); if (d < m) { m = d; b = l.position; } } return b; }
     if (aktiv === 'topp') return TOPP; if (aktiv === 'hval') return hval.position; if (aktiv === 'troll') return nese;
-    if (a.type === 'ring') return a.R[a.i].p; if (a.type === 'baer') return a.har ? a.til[a.i] : a.fra[a.i]; if (a.type === 'skatt') return null; if (a.type === 'svaner') return flokk; if (a.type === 'sky') return naerSky(); if (a.c) return a.c;
+    if (a.type === 'ring') return a.R[a.i].p; if (a.type === 'baer') return a.har ? a.til[a.i] : a.fra[a.i]; if (a.type === 'skatt') return null; if (a.type === 'svaner') return flokkF ? null : flokk; if (a.type === 'sky') return naerSky(); if (a.c) return a.c;
     let b = null, m = 1e9; a.P.forEach((q, i) => { const d = q.distanceTo(sp.p); if (!a.tatt.has(i) && d < m) { m = d; b = q; } }); return b; };
   const spillOppdrag = dt => { const p = sp.p, a = akt, gjem = v => { S.del[aktiv] = v; lagre(); visHud(); };
     if (S.gjort[aktiv]) return;
@@ -849,7 +849,7 @@ const start = () => {
     else if (a.P) { let naer = 1e9; a.P.forEach((q, i) => { const m = a.M[i], har = a.tatt.has(i); if (a.type !== 'skatt' && !['lykt', 'flagg'].includes(a.mesh)) { m.position.y = m.y0 + Math.sin(T * 2 + i) * .6; m.rotation.y = T + i; } if (a.mesh === 'lykt' && har && Math.random() < dt * 3) drys(q, 1, ['#ffe37a'], { vy: 2, spre: 1.5, g: 0 }); if (har) return; const d = q.distanceTo(p); naer = Math.min(naer, d);
         if (d < (a.type === 'samle' ? 5 : a.type === 'skatt' ? 8 : 10)) { a.tatt.add(i); if (!['lykt', 'flagg'].includes(a.mesh)) m.visible = false; Lyd.pling(a.tatt.size % 8); drys(q, 24, ['#ffe37a', '#fff'], { spre: 6 }); if (a.tatt.size >= a.P.length) return fullfor(aktiv); gjem([...a.tatt]); } });
       if (a.type === 'skatt' && akt === a && T > a.hintT) { const o = naermest(...(() => { let b = a.P[0], m = 1e9; a.P.forEach((q, i) => { const d = q.distanceTo(p); if (!a.tatt.has(i) && d < m) { m = d; b = q; } }); return [b.x, b.z]; })())[0]; a.hint = naer > 260 ? `Let på ${o.navn}` : naer < 45 ? 'Brennhett! Fly lavt' : naer < (a.sist ?? 1e9) - 1 ? 'Varmere …' : 'Kaldere …'; a.sist = naer; a.hintT = T + 1.4; visHud(); } }
-    else if (a.type === 'svaner') { const f = Math.floor(a.sek); if (flokk.distanceTo(p) < 30) { a.sek += dt; if (Math.random() < dt * 6) drys(p, 1, ['#fff'], { g: 1 }); if (a.sek >= a.maks) return fullfor(aktiv); if (Math.floor(a.sek) !== f) { S.del[aktiv] = f + 1; visHud(); } } }
+    else if (a.type === 'svaner') { const f = Math.floor(a.sek), d = flokk.distanceTo(p); if (!flokkF && d < g3([50, 40, 28])) { flokkF = true; Lyd.fanfare(); meld('Svanene følger deg!', 2.4); visHud(); } if (flokkF && sp.modus === 'luft') { a.sek += dt; if (Math.random() < dt * 6) drys(p, 1, ['#fff'], { g: 1 }); if (a.sek >= a.maks) return fullfor(aktiv); if (Math.floor(a.sek) !== f) { S.del[aktiv] = f + 1; visHud(); } } }
     // Gåtene: gå på steinene i samme rekkefølge som de lyser
     if (a.c) { const q = gaate, her = sp.modus === 'land' && Math.hypot(p.x - a.c.x, p.z - a.c.z) < 22 && Math.abs(p.y - a.c.y) < 6 && (aktiv !== 'slott' || kraft() === 5), k = her ? STEINER.findIndex(m => Math.hypot(p.x - m.position.x, p.z - m.position.z) < 3.1) : -1, nyStein = k !== q.stein; q.stein = k;
       const lys = i => { STEINER[i].lys = 1; Lyd.stein(i); drys(STEINER[i].position, 14, ['#ffffff', '#fff3b8'], { vy: 8, spre: 4, g: 2 }); };
@@ -936,7 +936,9 @@ const start = () => {
     if (kapp) spillKapp(dt); else spillOppdrag(dt);
     for (const m of STEINER) { m.lys = Math.max(0, m.lys - dt * 1.5); m.material.emissive.copy(m.material.color).multiplyScalar(m.lys * 1.6 + natt.value * .25); if (akt.c) m.position.y = akt.c.y - .1 + m.lys * .5; }
     port.position.y = damp(port.position.y, SLOTT.y - (S.gjort.slott ? 5 : 0), 1.2, dt);
-    { const a = T * .036, w = V(Math.cos(a) * 330, 62 + Math.sin(a * 3) * 9, Math.sin(a) * 300 + 40), yaw = Math.atan2(Math.sin(a) * 330, -Math.cos(a) * 300); flokk.copy(w); for (const g of svaner) { const b = Math.abs(g.k) * 4.2, si = g.k * 3.8; g.position.set(w.x + Math.cos(yaw) * si + Math.sin(yaw) * b, w.y + Math.sin(T * 2 + g.k) * .5, w.z - Math.sin(yaw) * si + Math.cos(yaw) * b); g.rotation.y = yaw; g.v.forEach((v, i) => v.rotation.z = (i ? 1 : -1) * Math.sin(T * 5 + g.k) * .55); } }
+    // Svanene flyr sin egen rute, sakker farten når noen nærmer seg, og følger spilleren når de er funnet
+    { if (akt.type !== 'svaner' || S.gjort[aktiv]) flokkF = false; const leter = akt.type === 'svaner' && !flokkF, naer = leter ? smooth(260, 70, flokk.distanceTo(p)) : 0; flokkA += dt * .036 * (1 - naer * .7); const a = flokkA; let w = V(Math.cos(a) * 330, 62 + Math.sin(a * 3) * 9, Math.sin(a) * 300 + 40), yaw = Math.atan2(Math.sin(a) * 330, -Math.cos(a) * 300);
+      if (flokkF) { w.set(p.x - Math.sin(sp.yaw) * 34, Math.max(p.y + 1, bakke(p.x, p.z) + 9), p.z - Math.cos(sp.yaw) * 34); yaw = sp.yaw; } flokkP.lerp(w, 1 - Math.exp(-(flokkF ? 2.6 : 1.4) * dt)); flokkY += vinkel(yaw - flokkY) * (1 - Math.exp(-2.5 * dt)); w = flokkP; yaw = flokkY; flokk.copy(w); for (const g of svaner) { const b = Math.abs(g.k) * 4.2, si = g.k * 3.8; g.position.set(w.x + Math.cos(yaw) * si + Math.sin(yaw) * b, w.y + Math.sin(T * 2 + g.k) * .5, w.z - Math.sin(yaw) * si + Math.cos(yaw) * b); g.rotation.y = yaw; g.v.forEach((v, i) => v.rotation.z = (i ? 1 : -1) * Math.sin(T * 5 + g.k) * .55); } }
 
     // Ringer, fjær og lam
     komboT -= dt; if (komboT < 0) kombo = 0;
@@ -1110,7 +1112,7 @@ const start = () => {
   const fly = $('fly'); fly.disabled = false; $('nyttstart').hidden = !(Object.keys(S.gjort).length || S.fjaer.length); fly.textContent = $('nyttstart').hidden ? 'Fly!' : 'Fly videre';
   fly.onclick = () => { fly.blur(); Lyd.start(); spiller = true; sp.flaks = 9; inn.trykk = false; $('start').hidden = $('hadet').hidden = true; $('hud').hidden = false; sp.modus = 'land'; laer = S.laert ? 4 : 0; visHud(); if (S.laert) meld(S.gjort.slott ? 'Velkommen tilbake!' : finnO(aktiv).tekst); };
   window.claude?.hot?.snapshot?.(() => S);
-  window.Spill = { STEDER, Sammen, get kapp() { return kapp; }, kamera, fig, get dreie() { return dreie; }, settKvalitet, renderer, gress, KLAER, pynt, settVinge, sp, inn, taster, steg, kast, under, hval, nese, lam, KVE, TOPP, SLOTT, kraft, maal, settAktiv, NIVAA, skyer, natt, bakke, get akt() { return akt; }, get aktiv() { return aktiv; }, nyttSpill, STEINER, gaate, tak, get S() { return S; }, get T() { return T; } };
+  window.Spill = { flokk, get flokkF() { return flokkF; }, STEDER, Sammen, get kapp() { return kapp; }, kamera, fig, get dreie() { return dreie; }, settKvalitet, renderer, gress, KLAER, pynt, settVinge, sp, inn, taster, steg, kast, under, hval, nese, lam, KVE, TOPP, SLOTT, kraft, maal, settAktiv, NIVAA, skyer, natt, bakke, get akt() { return akt; }, get aktiv() { return aktiv; }, nyttSpill, STEINER, gaate, tak, get S() { return S; }, get T() { return T; } };
   requestAnimationFrame(lokke);
 };
 if (PAA_EGEN && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
