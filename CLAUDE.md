@@ -18,7 +18,7 @@
 ## Innhold
 
 - Fem nivåer med fem oppdrag, så Soria Moria slott med steingåte. Tre vanskelighetsgrader. Hvert nivå gir sterkere vinger og to nye plagg.
-- Figurer: Jordbærjente, Blåbærjente og Ferskenjente, laget av `lagBaerfigur` med egne farger. Jordbærjente følger en barnetegning, så ikke endre uttrykket uten å spørre. Den gamle figuren «flyger» er tatt ut av valget.
+- Figurer: Jordbærjente, Blåbærjente og Ferskenjente, laget av `lagBaerfigur` etter `OPPSKRIFT`. Spilleren kan endre hud, hår, øyne og støvler (`VALG`); valg 0 er originalen. Jordbærjente følger en barnetegning, så ikke endre uttrykket uten å spørre. Den gamle figuren «flyger» er tatt ut av valget.
 - Stil: «Malt eventyr», med myke former, varmt lys og gress. Kvaliteten senkes automatisk på trege enheter (`settKvalitet`).
 - Styring må virke med bare touch. Man kan ikke tape, og landing skal være snill.
 - Spill sammen: PeerJS sin åpne tjeneste, kode på fire bilder, to spillere. Ingen chat og ingen navn. Oppdrag og fjær er foreløpig hver for seg.

@@ -2,7 +2,7 @@
 const F = require('./felles'), { PeerServer } = require('peer');
 (async () => { PeerServer({ port: 9123, path: '/', host: '127.0.0.1' }); const { s, url } = await F.server(9124), b = await F.nettleser();
 const ny=async(n,S)=>{const c=await b.newContext({viewport:{width:640,height:440},serviceWorkers:'block'});const p=await c.newPage();F.lytt(p,n);await p.addInitScript(S=>{if(!localStorage.length)localStorage.setItem('luft-under-vingene.v1',JSON.stringify(S))},{laert:true,grafikk:'enkel',fjaer:[1],...S});await p.goto(url);await p.waitForFunction(()=>window.Spill);await p.click('#fly');return p};
-const [A,B]=await Promise.all([ny('A',{figur:'jordbaer'}),ny('B',{figur:'blaabaer',premie:3,vinge:'sommerfugl',paa:{hode:'krans',drakt:'stjerner',briller:'',kappe:''}})]);
+const [A,B]=await Promise.all([ny('A',{figur:'jordbaer'}),ny('B',{figur:'blaabaer',farger:{blaabaer:{hud:1,haar:2}},premie:3,vinge:'sommerfugl',paa:{hode:'krans',drakt:'stjerner',briller:'',kappe:''}})]);
 const sjekk=F.sjekk;const meny=async p=>{await p.click('#meny');await p.click('#m-sammen')};
 await meny(B);await B.click('#s-med');for(const i of[0,0,0,0])await B.click(`[data-b="${i}"]`);await B.waitForSelector('#s-igjen',{timeout:25000});sjekk('feil kode gir beskjed: '+await B.textContent('#panel p'),1);await B.click('#s-avbryt');
 await meny(A);await A.click('#s-lag');await A.waitForSelector('.kode',{timeout:15000});const kode=await A.$$eval('.kode use',e=>e.map(x=>x.getAttribute('href').slice(3)));const L=['fjaer','lam','hval','troll','topp','sky','sel','slott'];
