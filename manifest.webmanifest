@@ -1,0 +1,12 @@
+{
+  "name": "Soria Moria slott",
+  "short_name": "Soria Moria",
+  "lang": "nb",
+  "display": "fullscreen",
+  "background_color": "#a9d9ef",
+  "theme_color": "#a9d9ef",
+  "icons": [
+    { "src": "ikon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "ikon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
